@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>World Explorer — Country Research Club</title>
+<link href="https://fonts.googleapis.com/css2?family=Righteous&family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #fdf6ec;
+    --pink: #ff4d8d;
+    --orange: #ff8c42;
+    --yellow: #ffd23f;
+    --green: #06d6a0;
+    --blue: #4361ee;
+    --purple: #9b5de5;
+    --teal: #00b4d8;
+    --red: #ef233c;
+    --dark: #1a1a2e;
+    --card-bg: #ffffff;
+    --text: #1a1a2e;
+    --muted: #6b7280;
+    --success: #06d6a0;
+    --error: #ef233c;
+    --border-r: 20px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Nunito', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Animated confetti background */
+  body::before {
+    content: '';
+    position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background:
+      radial-gradient(circle at 10% 20%, rgba(255,77,141,0.12) 0%, transparent 40%),
+      radial-gradient(circle at 90% 10%, rgba(67,97,238,0.1) 0%, transparent 40%),
+      radial-gradient(circle at 80% 80%, rgba(6,214,160,0.12) 0%, transparent 40%),
+      radial-gradient(circle at 20% 80%, rgba(255,210,63,0.15) 0%, transparent 40%);
+  }
+
+  /* Floating dots */
+  .dot {
+    position: fixed; border-radius: 50%; opacity: 0.18; z-index: 0; pointer-events: none;
+    animation: float linear infinite;
+  }
+  @keyframes float {
+    0% { transform: translateY(110vh) rotate(0deg); }
+    100% { transform: translateY(-10vh) rotate(360deg); }
+  }
+
+  /* ── HUB ── */
+  #hub { position: relative; z-index: 1; }
+
+  header {
+    text-align: center;
+    padding: 50px 20px 36px;
+    position: relative;
+  }
+  .club-badge {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: var(--yellow);
+    border-radius: 100px;
+    padding: 7px 20px;
+    font-size: 12px; letter-spacing: 2px; text-transform: uppercase;
+    color: var(--dark); font-weight: 800;
+    margin-bottom: 20px;
+    box-shadow: 3px 3px 0 rgba(0,0,0,0.15);
+  }
+  header h1 {
+    font-family: 'Righteous', sans-serif;
+    font-size: clamp(3rem, 8vw, 6rem);
+    line-height: 1;
+    margin-bottom: 14px;
+    background: linear-gradient(135deg, var(--pink) 0%, var(--orange) 40%, var(--yellow) 70%, var(--green) 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    filter: drop-shadow(2px 2px 0px rgba(255,77,141,0.3));
+  }
+  header p {
+    color: var(--muted); font-size: 1rem; max-width: 480px; margin: 0 auto; font-weight: 600;
+  }
+
+  .games-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 22px;
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 0 24px 60px;
+  }
+  .game-card {
+    background: var(--card-bg);
+    border-radius: 24px;
+    padding: 32px 26px;
+    cursor: pointer;
+    position: relative; overflow: hidden;
+    border: 3px solid transparent;
+    transition: transform 0.22s cubic-bezier(.34,1.56,.64,1), box-shadow 0.22s;
+    box-shadow: 6px 6px 0 rgba(0,0,0,0.08);
+  }
+  .game-card::before {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0; height: 5px;
+    background: var(--card-stripe);
+    border-radius: 24px 24px 0 0;
+  }
+  .game-card:hover {
+    transform: translateY(-8px) rotate(-0.5deg);
+    box-shadow: 10px 14px 0 rgba(0,0,0,0.1);
+    border-color: var(--card-accent);
+  }
+  .card-icon { font-size: 2.8rem; margin-bottom: 14px; display: block; }
+  .card-tag {
+    font-size: 10px; letter-spacing: 2px; text-transform: uppercase;
+    color: var(--card-accent); font-weight: 800; margin-bottom: 8px;
+  }
+  .game-card h2 {
+    font-family: 'Righteous', sans-serif;
+    font-size: 1.6rem;
+    margin-bottom: 10px; color: var(--dark);
+  }
+  .game-card p { color: var(--muted); font-size: 0.88rem; line-height: 1.6; font-weight: 600; }
+  .play-btn {
+    margin-top: 20px;
+    display: inline-flex; align-items: center; gap: 6px;
+    background: var(--card-accent);
+    color: white; border: none;
+    border-radius: 50px; padding: 10px 22px;
+    font-size: 0.88rem; font-weight: 800; cursor: pointer;
+    transition: transform 0.15s, opacity 0.15s;
+    font-family: 'Nunito', sans-serif;
+    box-shadow: 3px 3px 0 rgba(0,0,0,0.15);
+  }
+  .play-btn:hover { transform: scale(1.05); opacity: 0.92; }
+
+  /* ── SCREENS ── */
+  .screen { display: none; position: fixed; inset: 0; z-index: 10; background: var(--bg); overflow-y: auto; }
+  .screen.active { display: block; }
+  .screen-inner { max-width: 720px; margin: 0 auto; padding: 28px 24px 60px; position: relative; z-index: 1; }
+
+  .back-btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: white; border: 2px solid #e5e7eb;
+    border-radius: 50px; padding: 9px 18px;
+    font-size: 0.85rem; color: var(--muted); font-weight: 700;
+    cursor: pointer; margin-bottom: 28px;
+    transition: all 0.15s; font-family: 'Nunito', sans-serif;
+    box-shadow: 2px 2px 0 rgba(0,0,0,0.06);
+  }
+  .back-btn:hover { color: var(--dark); border-color: var(--dark); }
+  .screen h2 {
+    font-family: 'Righteous', sans-serif;
+    font-size: 2.2rem; margin-bottom: 4px; color: var(--dark);
+  }
+  .screen-sub { color: var(--muted); margin-bottom: 28px; font-size: 0.88rem; font-weight: 600; }
+
+  /* Score bar */
+  .score-bar {
+    display: flex; align-items: center; justify-content: space-between;
+    background: white; border-radius: 50px;
+    padding: 12px 20px; margin-bottom: 22px;
+    box-shadow: 3px 3px 0 rgba(0,0,0,0.06); border: 2px solid #f3f4f6;
+  }
+  .score-val { font-family: 'Righteous', sans-serif; font-size: 1.2rem; color: var(--purple); }
+  .prog-track { flex: 1; margin: 0 14px; height: 8px; background: #f3f4f6; border-radius: 8px; overflow: hidden; }
+  .prog-fill { height: 100%; background: linear-gradient(90deg, var(--pink), var(--orange), var(--yellow)); border-radius: 8px; transition: width 0.4s; }
+
+  /* ── TRIVIA ── */
+  .question-card {
+    background: white; border-radius: 22px; padding: 28px;
+    margin-bottom: 16px; box-shadow: 5px 5px 0 rgba(0,0,0,0.07);
+    border: 2px solid #f3f4f6;
+  }
+  .q-num { font-size: 11px; letter-spacing: 2px; color: var(--teal); font-weight: 800; margin-bottom: 10px; text-transform: uppercase; }
+  .question-text { font-size: 1.15rem; line-height: 1.6; font-weight: 700; color: var(--dark); }
+  .options-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 20px; }
+  .opt-btn {
+    background: #f9fafb; border: 2.5px solid #e5e7eb;
+    border-radius: 14px; padding: 14px 16px;
+    text-align: left; cursor: pointer; font-size: 0.9rem; font-weight: 700;
+    color: var(--dark); transition: all 0.15s; font-family: 'Nunito', sans-serif;
+  }
+  .opt-btn:hover:not(:disabled) { border-color: var(--blue); background: rgba(67,97,238,0.05); transform: scale(1.02); }
+  .opt-btn.correct { border-color: var(--green); background: rgba(6,214,160,0.1); color: #047857; }
+  .opt-btn.wrong { border-color: var(--red); background: rgba(239,35,60,0.08); color: var(--red); }
+  .opt-btn:disabled { cursor: default; }
+  .feedback-msg {
+    text-align: center; padding: 14px 16px; border-radius: 14px;
+    font-weight: 700; margin-top: 12px; font-size: 0.9rem; line-height: 1.5;
+  }
+  .feedback-msg.correct { background: rgba(6,214,160,0.12); color: #047857; border: 2px solid rgba(6,214,160,0.3); }
+  .feedback-msg.wrong { background: rgba(239,35,60,0.08); color: var(--red); border: 2px solid rgba(239,35,60,0.2); }
+
+  .next-btn, .action-btn {
+    background: linear-gradient(135deg, var(--pink), var(--orange));
+    color: white; border: none; border-radius: 50px;
+    padding: 13px 30px; font-size: 0.95rem; font-weight: 800;
+    cursor: pointer; margin-top: 16px;
+    font-family: 'Nunito', sans-serif;
+    box-shadow: 4px 4px 0 rgba(0,0,0,0.12);
+    transition: transform 0.15s;
+  }
+  .next-btn:hover, .action-btn:hover { transform: scale(1.04); }
+
+  /* ── MATCHING ── */
+  .match-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .match-col h3 { color: var(--muted); font-size: 10px; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 10px; font-weight: 800; }
+  .match-item {
+    background: white; border: 2.5px solid #e5e7eb;
+    border-radius: 14px; padding: 13px 16px;
+    cursor: pointer; margin-bottom: 8px;
+    transition: all 0.18s; font-size: 0.9rem; font-weight: 700;
+    font-family: 'Nunito', sans-serif; color: var(--dark);
+    box-shadow: 2px 2px 0 rgba(0,0,0,0.05);
+  }
+  .match-item:hover:not(.matched):not(.selected) { border-color: var(--purple); background: rgba(155,93,229,0.05); transform: scale(1.02); }
+  .match-item.selected { border-color: var(--purple); background: rgba(155,93,229,0.1); color: var(--purple); }
+  .match-item.matched { border-color: var(--green); background: rgba(6,214,160,0.1); color: #047857; cursor: default; }
+  .match-item.error { border-color: var(--red); animation: shake 0.3s; }
+  @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-6px)} 75%{transform:translateX(6px)} }
+
+  /* ── WORD ── */
+  .word-display { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin: 20px 0; }
+  .letter-box {
+    width: 44px; height: 52px;
+    background: white; border: 3px solid #e5e7eb;
+    border-radius: 10px; display: flex; align-items: center; justify-content: center;
+    font-family: 'Righteous', sans-serif; font-size: 1.5rem; font-weight: 700;
+    transition: all 0.2s; box-shadow: 2px 2px 0 rgba(0,0,0,0.07);
+  }
+  .letter-box.revealed { border-color: var(--teal); color: var(--teal); background: rgba(0,180,216,0.07); }
+  .letter-box.wrong-guess { border-color: var(--red); color: var(--red); }
+  .hint-text { color: var(--muted); font-size: 0.9rem; text-align: center; margin-bottom: 16px; line-height: 1.6; font-weight: 600; }
+  .hangman-display { font-size: 2.5rem; text-align: center; margin: 10px 0 6px; }
+  .lives-row { display: flex; gap: 6px; justify-content: center; margin-bottom: 14px; }
+  .heart { font-size: 1.2rem; transition: all 0.3s; }
+  .heart.lost { filter: grayscale(1); opacity: 0.25; }
+  .alpha-grid { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 16px; }
+  .alpha-btn {
+    width: 36px; height: 36px;
+    background: white; border: 2px solid #e5e7eb;
+    border-radius: 8px; cursor: pointer; font-size: 0.82rem; font-weight: 800;
+    color: var(--dark); transition: all 0.15s; font-family: 'Nunito', sans-serif;
+  }
+  .alpha-btn:hover:not(:disabled) { border-color: var(--orange); background: rgba(255,140,66,0.08); transform: scale(1.1); }
+  .alpha-btn:disabled { cursor: default; }
+  .alpha-btn.hit { border-color: var(--teal); background: rgba(0,180,216,0.1); color: var(--teal); }
+  .alpha-btn.miss { opacity: 0.2; }
+
+  /* ── MAP ── */
+  .map-container { background: white; border-radius: 22px; padding: 26px; margin-bottom: 16px; box-shadow: 5px 5px 0 rgba(0,0,0,0.07); border: 2px solid #f3f4f6; }
+  .map-question { font-size: 1.05rem; font-weight: 700; margin-bottom: 20px; line-height: 1.6; color: var(--dark); }
+  .map-options { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .map-opt {
+    background: #f9fafb; border: 2.5px solid #e5e7eb;
+    border-radius: 14px; padding: 16px;
+    cursor: pointer; transition: all 0.15s;
+    font-family: 'Nunito', sans-serif; font-size: 0.9rem; font-weight: 700;
+    color: var(--dark); display: flex; align-items: center; gap: 10px;
+  }
+  .map-opt:hover:not(:disabled) { border-color: var(--yellow); background: rgba(255,210,63,0.08); transform: scale(1.02); }
+  .map-opt.correct { border-color: var(--green); background: rgba(6,214,160,0.1); color: #047857; }
+  .map-opt.wrong { border-color: var(--red); background: rgba(239,35,60,0.08); color: var(--red); }
+  .map-flag { font-size: 1.8rem; }
+
+  /* ── RESULTS ── */
+  .result-card {
+    background: white; border-radius: 28px; padding: 44px;
+    text-align: center; box-shadow: 8px 8px 0 rgba(0,0,0,0.08);
+    border: 3px solid #f3f4f6;
+    background: linear-gradient(135deg, #fff9f0 0%, #f0f9ff 100%);
+  }
+  .result-emoji { font-size: 4.5rem; margin-bottom: 16px; display: block; animation: bounce 0.6s ease; }
+  @keyframes bounce { 0%,100%{transform:scale(1)} 50%{transform:scale(1.2)} }
+  .result-score { font-family: 'Righteous', sans-serif; font-size: 4rem; background: linear-gradient(135deg, var(--pink), var(--orange)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  .result-label { color: var(--muted); margin-bottom: 16px; font-weight: 700; }
+  .result-msg { font-size: 1.05rem; margin-bottom: 28px; line-height: 1.6; font-weight: 700; color: var(--dark); }
+
+  @media(max-width: 500px) {
+    .options-grid, .map-options, .match-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Floating dots -->
+<script>
+const colors = ['#ff4d8d','#ff8c42','#ffd23f','#06d6a0','#4361ee','#9b5de5','#00b4d8'];
+for (let i = 0; i < 18; i++) {
+  const d = document.createElement('div');
+  d.className = 'dot';
+  const size = Math.random() * 30 + 10;
+  d.style.cssText = `width:${size}px;height:${size}px;background:${colors[i%colors.length]};left:${Math.random()*100}%;animation-duration:${Math.random()*20+15}s;animation-delay:${Math.random()*-20}s`;
+  document.body.appendChild(d);
+}
+</script>
+
+<!-- ═══════════════ HUB ═══════════════ -->
+<div id="hub">
+  <header>
+    <div class="club-badge">🌍 Country Research Club</div>
+    <h1>WORLD<br>EXPLORER</h1>
+    <p>Four epic mini games to test your global knowledge. How well do you know our world?</p>
+  </header>
+  <div class="games-grid">
+    <div class="game-card" style="--card-stripe:linear-gradient(90deg,#4361ee,#00b4d8);--card-accent:#4361ee" onclick="startGame('trivia')">
+      <span class="card-icon">🧠</span>
+      <div class="card-tag">Trivia Quiz</div>
+      <h2>Capital Quest</h2>
+      <p>Test your knowledge of capitals, cultures, landmarks, and world records across 8 challenging questions.</p>
+      <button class="play-btn">▶ Play Now</button>
+    </div>
+    <div class="game-card" style="--card-stripe:linear-gradient(90deg,#9b5de5,#ff4d8d);--card-accent:#9b5de5" onclick="startGame('matching')">
+      <span class="card-icon">🗺️</span>
+      <div class="card-tag">Matching Game</div>
+      <h2>Flag & Nation</h2>
+      <p>Match country flags to their nations in a race against memory. Can you get them all right?</p>
+      <button class="play-btn" style="background:linear-gradient(135deg,#9b5de5,#ff4d8d)">▶ Play Now</button>
+    </div>
+    <div class="game-card" style="--card-stripe:linear-gradient(90deg,#ff8c42,#ffd23f);--card-accent:#ff8c42" onclick="startGame('word')">
+      <span class="card-icon">🔤</span>
+      <div class="card-tag">Word Puzzle</div>
+      <h2>Country Hangman</h2>
+      <p>Guess the mystery country letter by letter using the clue. One wrong guess too many and it's over!</p>
+      <button class="play-btn" style="background:linear-gradient(135deg,#ff8c42,#ffd23f);color:#1a1a2e">▶ Play Now</button>
+    </div>
+    <div class="game-card" style="--card-stripe:linear-gradient(90deg,#06d6a0,#4361ee);--card-accent:#06d6a0" onclick="startGame('map')">
+      <span class="card-icon">📍</span>
+      <div class="card-tag">Map Challenge</div>
+      <h2>Geo Locator</h2>
+      <p>Identify countries by their location clues, neighbouring countries, and geographic features.</p>
+      <button class="play-btn" style="background:linear-gradient(135deg,#06d6a0,#4361ee)">▶ Play Now</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ TRIVIA ═══════════════ -->
+<div id="trivia-screen" class="screen">
+  <div class="screen-inner">
+    <button class="back-btn" onclick="goHome()">← Back to Hub</button>
+    <h2>🧠 Capital Quest</h2>
+    <p class="screen-sub">8 questions · Country trivia</p>
+    <div class="score-bar">
+      <span style="color:var(--muted);font-size:0.82rem;font-weight:800">Score</span>
+      <span class="score-val" id="t-score">0</span>
+      <div class="prog-track"><div class="prog-fill" id="t-prog" style="width:0%"></div></div>
+      <span style="color:var(--muted);font-size:0.82rem;font-weight:700" id="t-qnum">Q 1/8</span>
+    </div>
+    <div id="trivia-area"></div>
+  </div>
+</div>
+
+<!-- ═══════════════ MATCHING ═══════════════ -->
+<div id="matching-screen" class="screen">
+  <div class="screen-inner">
+    <button class="back-btn" onclick="goHome()">← Back to Hub</button>
+    <h2>🗺️ Flag & Nation</h2>
+    <p class="screen-sub">Match each flag to its country</p>
+    <div class="score-bar">
+      <span style="color:var(--muted);font-size:0.82rem;font-weight:800">Matched</span>
+      <span class="score-val" id="m-score">0/8</span>
+      <div class="prog-track"><div class="prog-fill" id="m-prog" style="width:0%"></div></div>
+      <span style="color:var(--muted);font-size:0.82rem;font-weight:700" id="m-errors">❌ 0</span>
+    </div>
+    <div id="matching-area"></div>
+  </div>
+</div>
+
+<!-- ═══════════════ WORD PUZZLE ═══════════════ -->
+<div id="word-screen" class="screen">
+  <div class="screen-inner">
+    <button class="back-btn" onclick="goHome()">← Back to Hub</button>
+    <h2>🔤 Country Hangman</h2>
+    <p class="screen-sub">Guess the country — 6 wrong guesses allowed</p>
+    <div class="score-bar">
+      <span style="color:var(--muted);font-size:0.82rem;font-weight:800">Round</span>
+      <span class="score-val" id="w-round">1/6</span>
+      <div class="prog-track"><div class="prog-fill" id="w-prog" style="width:0%"></div></div>
+      <span style="color:var(--muted);font-size:0.82rem;font-weight:700" id="w-score">Score: 0</span>
+    </div>
+    <div id="word-area"></div>
+  </div>
+</div>
+
+<!-- ═══════════════ MAP ═══════════════ -->
+<div id="map-screen" class="screen">
+  <div class="screen-inner">
+    <button class="back-btn" onclick="goHome()">← Back to Hub</button>
+    <h2>📍 Geo Locator</h2>
+    <p class="screen-sub">8 geography challenges</p>
+    <div class="score-bar">
+      <span style="color:var(--muted);font-size:0.82rem;font-weight:800">Score</span>
+      <span class="score-val" id="g-score">0</span>
+      <div class="prog-track"><div class="prog-fill" id="g-prog" style="width:0%"></div></div>
+      <span style="color:var(--muted);font-size:0.82rem;font-weight:700" id="g-qnum">Q 1/8</span>
+    </div>
+    <div id="map-area"></div>
+  </div>
+</div>
+
+<script>
+const triviaQ = [
+  { q:"What is the capital of Australia?", opts:["Sydney","Melbourne","Canberra","Brisbane"], ans:2, fact:"Canberra was purpose-built as the capital in 1913 as a compromise between rivals Sydney and Melbourne." },
+  { q:"Which country has the most natural lakes in the world?", opts:["Russia","USA","Canada","Finland"], ans:2, fact:"Canada has over 60% of the world's natural lakes — more than 3 million!" },
+  { q:"What is the smallest country in the world by area?", opts:["Monaco","Vatican City","San Marino","Liechtenstein"], ans:1, fact:"Vatican City covers just 0.44 km² inside Rome." },
+  { q:"Which African country has the most pyramids?", opts:["Egypt","Sudan","Libya","Ethiopia"], ans:1, fact:"Sudan has over 200 ancient Nubian pyramids — more than Egypt!" },
+  { q:"What is the longest river in the world?", opts:["Amazon","Yangtze","Mississippi","Nile"], ans:3, fact:"The Nile stretches ~6,650 km through northeastern Africa." },
+  { q:"Which country produces the most coffee?", opts:["Colombia","Vietnam","Ethiopia","Brazil"], ans:3, fact:"Brazil produces about one-third of the world's total coffee supply." },
+  { q:"What is the most spoken language by native speakers?", opts:["English","Spanish","Mandarin Chinese","Hindi"], ans:2, fact:"Mandarin Chinese has about 900 million native speakers worldwide." },
+  { q:"Which country has the most UNESCO World Heritage Sites?", opts:["China","France","Spain","Italy"], ans:3, fact:"Italy leads with 58 UNESCO World Heritage Sites as of recent counts." },
+];
+
+const matchPairs = [
+  { flag:"🇯🇵", country:"Japan" },
+  { flag:"🇧🇷", country:"Brazil" },
+  { flag:"🇿🇦", country:"South Africa" },
+  { flag:"🇨🇦", country:"Canada" },
+  { flag:"🇪🇬", country:"Egypt" },
+  { flag:"🇳🇴", country:"Norway" },
+  { flag:"🇮🇳", country:"India" },
+  { flag:"🇲🇽", country:"Mexico" },
+];
+
+const wordPuzzles = [
+  { word:"ICELAND", hint:"🧊 A Nordic island nation known for volcanoes, geysers, and the Northern Lights." },
+  { word:"MOROCCO", hint:"🕌 A North African kingdom famous for its medinas, souks, and the Sahara Desert." },
+  { word:"VIETNAM", hint:"🌿 A long S-shaped Southeast Asian country stretching along the South China Sea." },
+  { word:"ECUADOR", hint:"🌋 The only country named after a geographical feature — the equator passes right through it." },
+  { word:"NIGERIA", hint:"🥁 Africa's most populous nation and largest economy, located in West Africa." },
+  { word:"DENMARK", hint:"🧜 A Scandinavian country home to Hans Christian Andersen and the Little Mermaid statue." },
+];
+
+const mapQ = [
+  { q:"🗺️ I share borders with France, Germany, Luxembourg, and the Netherlands. I am known for chocolate, waffles, and the EU headquarters. Which country am I?", opts:[{f:"🇧🇪",c:"Belgium"},{f:"🇨🇭",c:"Switzerland"},{f:"🇦🇹",c:"Austria"},{f:"🇳🇱",c:"Netherlands"}], ans:0, fact:"Belgium hosts the headquarters of the EU and NATO in Brussels." },
+  { q:"🗺️ I am the largest country in South America. My Amazon Rainforest covers over 60% of my territory. Which country am I?", opts:[{f:"🇦🇷",c:"Argentina"},{f:"🇧🇷",c:"Brazil"},{f:"🇨🇴",c:"Colombia"},{f:"🇵🇪",c:"Peru"}], ans:1, fact:"Brazil is the 5th largest country in the world by both area and population." },
+  { q:"🗺️ I am the largest landlocked country in the world. I border China, Russia, and three other '-stan' countries. Which country am I?", opts:[{f:"🇰🇿",c:"Kazakhstan"},{f:"🇺🇿",c:"Uzbekistan"},{f:"🇹🇯",c:"Tajikistan"},{f:"🇹🇲",c:"Turkmenistan"}], ans:0, fact:"Kazakhstan covers 2.7 million km² — the world's largest landlocked country." },
+  { q:"🗺️ I am an island nation in the Indian Ocean. I was once home to the dodo bird. I am not Madagascar. Which country am I?", opts:[{f:"🇲🇻",c:"Maldives"},{f:"🇸🇨",c:"Seychelles"},{f:"🇲🇺",c:"Mauritius"},{f:"🇰🇲",c:"Comoros"}], ans:2, fact:"Mauritius is where the dodo went extinct in the late 17th century." },
+  { q:"🗺️ I am the only country that is also a continent. I am home to the world's largest coral reef system. Which country am I?", opts:[{f:"🇳🇿",c:"New Zealand"},{f:"🇦🇺",c:"Australia"},{f:"🇵🇬",c:"Papua New Guinea"},{f:"🇮🇩",c:"Indonesia"}], ans:1, fact:"The Great Barrier Reef stretches over 2,300 km along Australia's northeast coast." },
+  { q:"🗺️ I sit at the crossroads of Europe and Asia. My largest city spans two continents. I border 8 countries. Which country am I?", opts:[{f:"🇬🇪",c:"Georgia"},{f:"🇦🇿",c:"Azerbaijan"},{f:"🇹🇷",c:"Turkey"},{f:"🇷🇴",c:"Romania"}], ans:2, fact:"Istanbul straddles the Bosphorus Strait, spanning two continents." },
+  { q:"🗺️ I am a tiny city-state in Southeast Asia. I was expelled from Malaysia in 1965. I am one of the world's most densely populated places. Which country am I?", opts:[{f:"🇧🇳",c:"Brunei"},{f:"🇸🇬",c:"Singapore"},{f:"🇲🇾",c:"Malaysia"},{f:"🇵🇭",c:"Philippines"}], ans:1, fact:"Singapore has over 7,800 people per km² — one of the highest densities in the world." },
+  { q:"🗺️ I have more UNESCO World Heritage Sites than any other African nation. I am the oldest independent country in Africa. Which country am I?", opts:[{f:"🇰🇪",c:"Kenya"},{f:"🇹🇿",c:"Tanzania"},{f:"🇪🇹",c:"Ethiopia"},{f:"🇬🇭",c:"Ghana"}], ans:2, fact:"Ethiopia was never colonised, making it a symbol of African independence." },
+];
+
+// NAVIGATION
+function startGame(name) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('hub').style.display = 'none';
+  document.getElementById(name + '-screen').classList.add('active');
+  if (name === 'trivia') initTrivia();
+  if (name === 'matching') initMatching();
+  if (name === 'word') initWord();
+  if (name === 'map') initMap();
+}
+function goHome() {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('hub').style.display = 'block';
+}
+
+// TRIVIA
+let tIdx = 0, tScore = 0;
+function initTrivia() { tIdx = 0; tScore = 0; renderTrivia(); }
+function renderTrivia() {
+  const area = document.getElementById('trivia-area');
+  if (tIdx >= triviaQ.length) { showTriviaResult(); return; }
+  const q = triviaQ[tIdx];
+  document.getElementById('t-score').textContent = tScore;
+  document.getElementById('t-qnum').textContent = `Q ${tIdx+1}/${triviaQ.length}`;
+  document.getElementById('t-prog').style.width = (tIdx/triviaQ.length*100)+'%';
+  area.innerHTML = `
+    <div class="question-card">
+      <div class="q-num">QUESTION ${tIdx+1} OF ${triviaQ.length}</div>
+      <div class="question-text">${q.q}</div>
+      <div class="options-grid">
+        ${q.opts.map((o,i)=>`<button class="opt-btn" onclick="answerTrivia(${i})">${o}</button>`).join('')}
+      </div>
+      <div id="t-feedback"></div>
+    </div>
+  `;
+}
+function answerTrivia(i) {
+  const q = triviaQ[tIdx];
+  const btns = document.querySelectorAll('.opt-btn');
+  btns.forEach(b => b.disabled = true);
+  const fb = document.getElementById('t-feedback');
+  if (i === q.ans) { tScore++; btns[i].classList.add('correct'); fb.className = 'feedback-msg correct'; fb.textContent = '✓ Correct! ' + q.fact; }
+  else { btns[i].classList.add('wrong'); btns[q.ans].classList.add('correct'); fb.className = 'feedback-msg wrong'; fb.textContent = '✗ Not quite. ' + q.fact; }
+  document.getElementById('trivia-area').insertAdjacentHTML('beforeend',`<button class="next-btn" onclick="tIdx++;renderTrivia()">${tIdx+1<triviaQ.length?'Next Question →':'See Results 🎉'}</button>`);
+}
+function showTriviaResult() {
+  const pct = Math.round(tScore/triviaQ.length*100);
+  const emoji = pct>=80?'🌟':pct>=60?'🌍':'📖';
+  const msg = pct>=80?'Outstanding! You have a brilliant global mind!':pct>=60?'Great work! A true world explorer in the making!':'Keep exploring — every journey starts with curiosity!';
+  document.getElementById('trivia-area').innerHTML = `<div class="result-card"><span class="result-emoji">${emoji}</span><div class="result-score">${tScore}/${triviaQ.length}</div><div class="result-label">${pct}% correct</div><div class="result-msg">${msg}</div><button class="action-btn" onclick="initTrivia()">Play Again 🔄</button> <button class="back-btn" onclick="goHome()">← Hub</button></div>`;
+}
+
+// MATCHING
+let mMatched=0,mErrors=0,mSelFlag=null,mSelCountry=null;
+function initMatching(){mMatched=0;mErrors=0;mSelFlag=null;mSelCountry=null;renderMatching();}
+function renderMatching(){
+  document.getElementById('m-score').textContent=`0/${matchPairs.length}`;
+  document.getElementById('m-prog').style.width='0%';
+  document.getElementById('m-errors').textContent='❌ 0';
+  const flags=[...matchPairs].sort(()=>Math.random()-0.5);
+  const countries=[...matchPairs].sort(()=>Math.random()-0.5);
+  document.getElementById('matching-area').innerHTML=`<div class="match-grid"><div><h3>Flags</h3>${flags.map(p=>`<div class="match-item" id="flag-${p.country}" data-type="flag" data-val="${p.country}" onclick="selectMatch(this)">${p.flag}</div>`).join('')}</div><div><h3>Countries</h3>${countries.map(p=>`<div class="match-item" id="country-${p.country}" data-type="country" data-val="${p.country}" onclick="selectMatch(this)">${p.country}</div>`).join('')}</div></div>`;
+}
+function selectMatch(el){
+  if(el.classList.contains('matched'))return;
+  const type=el.dataset.type;
+  if(type==='flag'){if(mSelFlag)mSelFlag.classList.remove('selected');mSelFlag=el;el.classList.add('selected');}
+  else{if(mSelCountry)mSelCountry.classList.remove('selected');mSelCountry=el;el.classList.add('selected');}
+  if(mSelFlag&&mSelCountry){
+    const fv=mSelFlag.dataset.val,cv=mSelCountry.dataset.val;
+    if(fv===cv){mSelFlag.classList.replace('selected','matched');mSelCountry.classList.replace('selected','matched');mMatched++;mSelFlag=null;mSelCountry=null;document.getElementById('m-score').textContent=`${mMatched}/${matchPairs.length}`;document.getElementById('m-prog').style.width=(mMatched/matchPairs.length*100)+'%';if(mMatched===matchPairs.length)setTimeout(showMatchResult,400);}
+    else{mErrors++;document.getElementById('m-errors').textContent=`❌ ${mErrors}`;[mSelFlag,mSelCountry].forEach(e=>{e.classList.add('error');setTimeout(()=>{e.classList.remove('error','selected');},500);});mSelFlag=null;mSelCountry=null;}
+  }
+}
+function showMatchResult(){document.getElementById('matching-area').innerHTML=`<div class="result-card"><span class="result-emoji">${mErrors===0?'🏆':mErrors<=3?'🌟':'📚'}</span><div class="result-score">${matchPairs.length}/${matchPairs.length}</div><div class="result-label">Matched all! ${mErrors} wrong attempts</div><div class="result-msg">${mErrors===0?'Perfect! Zero mistakes — you know your flags cold!':mErrors<=3?'Great job! A few stumbles but you got there!':'Practice makes perfect — try again!'}</div><button class="action-btn" onclick="initMatching()">Play Again 🔄</button> <button class="back-btn" onclick="goHome()">← Hub</button></div>`;}
+
+// WORD
+let wRound=0,wScore=0,wGuessed,wWrong,wPuzzle;
+const MAX_WRONG=6;
+const STAGES=['😊','🙂','😐','😕','😟','😰','💀'];
+function initWord(){wRound=0;wScore=0;startWordRound();}
+function startWordRound(){if(wRound>=wordPuzzles.length){showWordResult();return;}wPuzzle=wordPuzzles[wRound];wGuessed=new Set();wWrong=0;renderWord();}
+function renderWord(){
+  document.getElementById('w-round').textContent=`${wRound+1}/${wordPuzzles.length}`;
+  document.getElementById('w-score').textContent=`Score: ${wScore}`;
+  document.getElementById('w-prog').style.width=(wRound/wordPuzzles.length*100)+'%';
+  const word=wPuzzle.word;
+  const letters=[...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'];
+  const allRevealed=[...word].every(l=>l===' '||wGuessed.has(l));
+  const lost=wWrong>=MAX_WRONG;
+  document.getElementById('word-area').innerHTML=`<div class="question-card"><div class="q-num">ROUND ${wRound+1} — COUNTRY HANGMAN</div><div class="hangman-display">${STAGES[wWrong]}</div><div class="lives-row">${Array(MAX_WRONG).fill(0).map((_,i)=>`<span class="heart ${i<wWrong?'lost':''}">❤️</span>`).join('')}</div><div class="hint-text">${wPuzzle.hint}</div><div class="word-display">${[...word].map(l=>l===' '?`<div style="width:16px"></div>`:`<div class="letter-box ${wGuessed.has(l)?'revealed':lost?'wrong-guess':''}">${wGuessed.has(l)||lost?l:''}</div>`).join('')}</div>${allRevealed&&!lost?`<div class="feedback-msg correct">✓ You got it! Well done! 🎉</div><button class="next-btn" onclick="wScore++;wRound++;startWordRound()">${wRound+1<wordPuzzles.length?'Next Country →':'See Results 🎉'}</button>`:''}${lost?`<div class="feedback-msg wrong">✗ It was: ${word}</div><button class="next-btn" onclick="wRound++;startWordRound()">${wRound+1<wordPuzzles.length?'Next Country →':'See Results 🎉'}</button>`:''}${!allRevealed&&!lost?`<div class="alpha-grid">${letters.map(l=>`<button class="alpha-btn ${wGuessed.has(l)?(word.includes(l)?'hit':'miss'):''}" ${wGuessed.has(l)?'disabled':''} onclick="guessLetter('${l}')">${l}</button>`).join('')}</div>`:''}</div>`;
+}
+function guessLetter(l){wGuessed.add(l);if(!wPuzzle.word.includes(l))wWrong++;renderWord();}
+function showWordResult(){document.getElementById('word-area').innerHTML=`<div class="result-card"><span class="result-emoji">${wScore>=5?'🌟':wScore>=3?'🌍':'📖'}</span><div class="result-score">${wScore}/${wordPuzzles.length}</div><div class="result-label">Countries guessed correctly</div><div class="result-msg">${wScore>=5?'Incredible! Your geography vocabulary is superb!':wScore>=3?'Good effort! You know your way around the globe!':'The world is vast — keep exploring!'}</div><button class="action-btn" onclick="initWord()">Play Again 🔄</button> <button class="back-btn" onclick="goHome()">← Hub</button></div>`;}
+
+// MAP
+let gIdx=0,gScore=0;
+function initMap(){gIdx=0;gScore=0;renderMap();}
+function renderMap(){
+  const area=document.getElementById('map-area');
+  if(gIdx>=mapQ.length){showMapResult();return;}
+  const q=mapQ[gIdx];
+  document.getElementById('g-score').textContent=gScore;
+  document.getElementById('g-qnum').textContent=`Q ${gIdx+1}/${mapQ.length}`;
+  document.getElementById('g-prog').style.width=(gIdx/mapQ.length*100)+'%';
+  area.innerHTML=`<div class="map-container"><div class="q-num">GEO CHALLENGE ${gIdx+1} OF ${mapQ.length}</div><div class="map-question">${q.q}</div><div class="map-options">${q.opts.map((o,i)=>`<button class="map-opt" onclick="answerMap(${i})"><span class="map-flag">${o.f}</span>${o.c}</button>`).join('')}</div><div id="g-feedback"></div></div>`;
+}
+function answerMap(i){
+  const q=mapQ[gIdx];
+  const btns=document.querySelectorAll('.map-opt');
+  btns.forEach(b=>b.disabled=true);
+  const fb=document.getElementById('g-feedback');
+  if(i===q.ans){gScore++;btns[i].classList.add('correct');fb.className='feedback-msg correct';fb.textContent='✓ Correct! '+q.fact;}
+  else{btns[i].classList.add('wrong');btns[q.ans].classList.add('correct');fb.className='feedback-msg wrong';fb.textContent='✗ Not quite. '+q.fact;}
+  document.getElementById('map-area').insertAdjacentHTML('beforeend',`<button class="next-btn" onclick="gIdx++;renderMap()">${gIdx+1<mapQ.length?'Next Challenge →':'See Results 🎉'}</button>`);
+}
+function showMapResult(){const pct=Math.round(gScore/mapQ.length*100);document.getElementById('map-area').innerHTML=`<div class="result-card"><span class="result-emoji">${pct>=80?'🗺️':pct>=60?'🌍':'📍'}</span><div class="result-score">${gScore}/${mapQ.length}</div><div class="result-label">${pct}% correct</div><div class="result-msg">${pct>=80?'You are a true cartographer of the mind!':pct>=60?'Solid geography skills — the world holds few secrets from you!':'Every explorer starts somewhere — keep mapping!'}</div><button class="action-btn" onclick="initMap()">Play Again 🔄</button> <button class="back-btn" onclick="goHome()">← Hub</button></div>`;}
+</script>
+
+<footer style="text-align:center;padding:28px 20px 36px;position:relative;z-index:1;">
+  <div style="display:inline-flex;align-items:center;gap:12px;background:white;border-radius:50px;padding:12px 28px;box-shadow:4px 4px 0 rgba(0,0,0,0.07);border:2px solid #f3f4f6;">
+    <span style="font-size:1.3rem;">🌍</span>
+    <div style="text-align:left;">
+      <div style="font-family:'Righteous',sans-serif;font-size:0.95rem;background:linear-gradient(135deg,#ff4d8d,#ff8c42);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">Ahmed El3araby</div>
+      <div style="font-size:0.75rem;color:#6b7280;font-weight:700;letter-spacing:0.5px;">4th Year Student · CSC</div>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>
